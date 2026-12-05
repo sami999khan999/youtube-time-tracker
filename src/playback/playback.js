@@ -7,7 +7,7 @@
 //  - applies the chosen quality and speed, and remembers a channel's speed
 //  - audio only: lowest quality, and the thumbnail over the picture
 //  - knows the most replayed moment, to jump to it
-//  - floats the video when its tab is left
+//  - floats the video when its tab or window is left
 // YouTube's player object lives in the page's own JavaScript; player-main.js
 // (remote-player/) answers for it there.
 
@@ -331,6 +331,74 @@
     } catch {} // an older Chrome
   }
   document.addEventListener("playing", (e) => e.target === getVideo() && setTimeout(setAutoPip, 500), true);
+
+  // Leaving the window is ours to notice: Chrome only does it for tabs. Two
+  // signs, as either can be missing: the background (playback-bg.js) sees the
+  // focus leave Chrome, and here the page sees it's no longer drawn. Hyprland
+  // stops drawing a window on another workspace yet leaves it "visible";
+  // Windows hides a minimized or covered one.
+  let floated = null; // why the video floated ("focus" or "unseen"), to undo it on return
+  let unseen = false; // not drawn since it floated
+  const playing = (v) => v && !v.paused && !v.ended && v.readyState > 0;
+  if (!inPlayer) {
+    document.addEventListener("leavepictureinpicture", () => ((floated = null), (unseen = false)), true);
+    const close = () => {
+      floated = null;
+      unseen = false;
+      if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+    };
+    chrome.runtime.onMessage.addListener((msg, sender, reply) => {
+      const v = getVideo();
+      if (msg.action === "WINDOW_LEFT") {
+        const float = settings.autoPip && !settings.audioOnly && playing(v) && !document.pictureInPictureElement;
+        if (!float) return void reply({ result: "no" });
+        floated = msg.why || "focus";
+        // Allowed just after a click on the page; otherwise the background does it.
+        v.requestPictureInPicture().then(() => reply({ result: "ok" }), () => reply({ result: "ask" }));
+        return true;
+      }
+      if (msg.action === "WINDOW_BACK" && floated) close();
+    });
+
+    // Drawn: the last animation frame. Checked by a timer, which keeps
+    // running when frames stop; a late timer means a busy page, not a hidden one.
+    let frameAt = performance.now();
+    let checkAt = performance.now();
+    let asked = false; // once per time away
+    let watching = false; // frames are only asked for while it matters
+    const needed = () => playing(getVideo()) || !!floated;
+    const frame = () => {
+      frameAt = performance.now();
+      if ((watching = needed())) requestAnimationFrame(frame);
+    };
+    setInterval(() => {
+      const now = performance.now();
+      const late = now - checkAt > 600;
+      checkAt = now;
+      if (!watching) {
+        if (!needed()) return;
+        watching = true;
+        frameAt = now;
+        requestAnimationFrame(frame);
+      }
+      if (late) return;
+      const away = document.visibilityState === "hidden" || now - frameAt > 1000;
+      if (!away) {
+        asked = false;
+        // Shown again: close what being away opened.
+        if (unseen && floated) close();
+        unseen = false;
+        return;
+      }
+      if (floated || document.pictureInPictureElement) {
+        unseen = !!floated;
+        return;
+      }
+      if (asked || !settings.autoPip || settings.audioOnly || !playing(getVideo())) return;
+      asked = true;
+      chrome.runtime.sendMessage({ action: "PLAYBACK_AWAY" }).catch(() => {});
+    }, 250);
+  }
 
   // ─── Settings ───
   async function save(patch) {

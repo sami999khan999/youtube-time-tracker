@@ -416,7 +416,7 @@ function getSidebarHTML() {
                                     <span class="item-icon">${icons.pip}</span>
                                     <span class="settings-item-label">Automatic Floating Video</span>
                                 </div>
-                                <span class="settings-item-desc">Float the playing video when you switch tabs. Chrome asks once to allow it</span>
+                                <span class="settings-item-desc">Float the playing video when you switch tabs or windows. Chrome may ask to allow it</span>
                             </div>
                             <label class="toggle-switch">
                                 <input type="checkbox" id="playback-pip-toggle" data-playback="autoPip" ${playbackSettings.autoPip ? "checked" : ""}>
