@@ -1,80 +1,96 @@
-<!-- The images below are designed in HTML + CSS in docs/readme/ and rendered with `node tools/render-readme.js`. -->
+<div align="center">
 
-<p align="center">
-  <img src="assets/readme/hero.webp" alt="Stillwatch: YouTube, without the noise. No ads, no Shorts, a background player, YouTube Music, watch-time stats and sponsor skipping." width="100%">
-</p>
+<img src="icons/icon.svg" width="96" alt="">
 
-<p align="center">
-  <a href="#popup"><b>Popup</b></a> &nbsp;·&nbsp;
-  <a href="#features"><b>Features</b></a> &nbsp;·&nbsp;
-  <a href="#on-youtube"><b>On YouTube</b></a> &nbsp;·&nbsp;
-  <a href="#install"><b>Install</b></a> &nbsp;·&nbsp;
-  <a href="#shortcuts"><b>Shortcuts</b></a> &nbsp;·&nbsp;
-  <a href="#sync"><b>Sync</b></a> &nbsp;·&nbsp;
-  <a href="#privacy"><b>Privacy</b></a> &nbsp;·&nbsp;
-  <a href="#development"><b>Development</b></a>
-</p>
+# Stillwatch
 
-<a id="popup"></a>
-<p align="center">
-  <img src="assets/readme/popup.webp" alt="The popup: player, search, YouTube Music, playlists, mini player, menu, watch history, analytics, channels, settings, backup and hotkeys" width="100%">
-</p>
+**YouTube, without the noise.**
 
-<a id="features"></a>
-<p align="center">
-  <img src="assets/readme/features.webp" alt="Features: background player, YouTube Music, no ads, no Shorts, watch-time stats, sponsor skipping, resume, focus mode, GitHub sync, private by default" width="100%">
-</p>
+A Chrome extension that removes ads and Shorts, plays in the background with YouTube Music, skips sponsors, and keeps an honest, private record of your watch time. Plain JavaScript, no dependencies, Manifest V3.
 
-<a id="on-youtube"></a>
-<p align="center">
-  <img src="assets/readme/youtube.webp" alt="On YouTube: a sidebar with history, analytics and channels, opened with Alt+S" width="100%">
-</p>
+![Chrome](https://img.shields.io/badge/Chrome-MV3-1a1b26?style=for-the-badge&logo=googlechrome&logoColor=6b8fe0&labelColor=292e42) ![JavaScript](https://img.shields.io/badge/JavaScript-no_dependencies-1a1b26?style=for-the-badge&logo=javascript&logoColor=e0af68&labelColor=292e42) ![IndexedDB](https://img.shields.io/badge/storage-IndexedDB-1a1b26?style=for-the-badge&labelColor=292e42) ![Version](https://img.shields.io/badge/version-1.1.0-1a1b26?style=for-the-badge&labelColor=292e42)
 
-<a id="install"></a>
-<p align="center">
-  <img src="assets/readme/install.webp" alt="Install: clone the repo, turn on Developer mode in chrome://extensions, then Load unpacked and pick the release folder" width="100%">
-</p>
+[**Features**](#features) &nbsp;·&nbsp; [**Screenshots**](#screenshots) &nbsp;·&nbsp; [**Getting started**](#getting-started) &nbsp;·&nbsp; [**Development**](#development)
 
-```bash
-git clone https://github.com/sami999khan999/stillwatch.git
+</div>
+
+<p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
+
+<h3 align="center">Features</h3>
+<p align="center">Everything YouTube should have been.</p>
+
+<table>
+  <tr>
+    <td width="33%" align="center" valign="top"><b>Background player</b><br><sub>Play from the toolbar and close it: the video keeps going, with a mini player on every screen.</sub></td>
+    <td width="33%" align="center" valign="top"><b>YouTube Music</b><br><sub>Search songs, albums and playlists, or start a radio from any song.</sub></td>
+    <td width="33%" align="center" valign="top"><b>No ads, no Shorts</b><br><sub>Video ads removed before the player sees them; Shorts gone from home, subscriptions and the sidebar.</sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><b>Watch-time stats</b><br><sub>Real clock time, even with ten tabs open: trends, a heatmap, time per channel, break reminders.</sub></td>
+    <td align="center" valign="top"><b>Skip and resume</b><br><sub>SponsorBlock skips with an undo, and every video picks up where you left it.</sub></td>
+    <td align="center" valign="top"><b>Focus mode</b><br><sub>Only the video, on one key; every shortcut can be remapped.</sub></td>
+  </tr>
+  <tr>
+    <td align="center" valign="top"><b>Sync with GitHub</b><br><sub>History, playlists and settings shared between browsers through a private repo you own.</sub></td>
+    <td align="center" valign="top"><b>Private by default</b><br><sub>No account, no server, no telemetry; your data in your browser's IndexedDB.</sub></td>
+    <td align="center" valign="top"><b>Private lookups</b><br><sub>SponsorBlock gets four characters of a hash, never the video you watch.</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
+
+<h3 align="center">Screenshots</h3>
+<p align="center">The popup, and the sidebar on YouTube (Alt + S).</p>
+
+<table>
+  <tr>
+    <td width="33%" align="center"><img src="assets/screenshots/popup/player.webp" alt="The popup's player"><br><b>Player</b><br><sub>keeps playing when the popup closes</sub></td>
+    <td width="33%" align="center"><img src="assets/screenshots/popup/music.webp" alt="YouTube Music in the popup"><br><b>Music</b><br><sub>songs, albums, playlists, radio</sub></td>
+    <td width="33%" align="center"><img src="assets/screenshots/popup/analytics.webp" alt="Watch-time analytics"><br><b>Analytics</b><br><sub>trends, a heatmap, channels</sub></td>
+  </tr>
+</table>
+
+<p align="center"><img src="assets/screenshots/panels.png" width="100%" alt="The sidebar on YouTube: history, analytics and channels"></p>
+
+<p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
+
+<h3 align="center">Getting started</h3>
+<p align="center">Nothing to build: <code>release/</code> is the finished extension.</p>
+
+> [!NOTE]
+> In <code>chrome://extensions</code> turn on Developer mode, click Load unpacked and pick the <code>release/</code> folder; it works in Chrome, Edge, Brave and Vivaldi. Coming from YouTube Time Tracker? Same extension, new name: everything carries over.
+
+```sh
+git clone https://github.com/sami999khan999/youtube-time-tracker.git
+# then Load unpacked: youtube-time-tracker/release
+# sync: Backup & Restore, GitHub Sync, sign in, pick a private repo
 ```
 
-<a id="shortcuts"></a>
-<p align="center">
-  <img src="assets/readme/shortcuts.webp" alt="Keyboard shortcuts on YouTube, for views, and in the popup; all remappable in Settings → Hotkeys" width="100%">
-</p>
+<p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
 
-<a id="sync"></a>
-<p align="center">
-  <img src="assets/readme/sync.webp" alt="Sync: create a private GitHub repo, sign in with GitHub, name this browser and test, repeat on other browsers" width="100%">
-</p>
+<h3 align="center">Development</h3>
+<p align="center">One build script concatenates the feature folders into Manifest V3 bundles.</p>
 
-<details>
-<summary><b>Using your own GitHub App</b> (for your own build)</summary>
-<br>
+```sh
+node build.js                  # src/ to release/, then reload in chrome://extensions
+node tools/generate-icons.js   # icons/*.svg to PNGs
+node tools/render-readme.js    # docs/readme/*.html to the promo images
+```
 
-Sign-in uses a GitHub App that can only read and write the contents of the repos you install it on. To register your own at <https://github.com/settings/apps/new>:
+```
+src/shared/          state, theme tokens, IndexedDB, YouTube data
+src/ad-blocker/      player-data pruning and ad-slot hiding
+src/shorts-blocker/  feed cleanup and /shorts/ interception
+src/stats-tracker/   tracking, sidebar, history, analytics
+src/playback/        resume, most replayed, SponsorBlock, quality
+src/remote-player/   the background player that outlives the popup
+src/popup/           home, search, subscriptions, playlists, music
+src/sync/            GitHub sync (your own GitHub App: docs/own-github-app.md)
+```
 
-- tick **Enable Device Flow**
-- untick **Webhook → Active**
-- untick **Expire user authorization tokens**
-- set **Repository permissions → Contents** to **Read and write**
+<p align="center"><img src="docs/readme/divider.svg" width="100%" height="48" alt=""></p>
 
-Install it on the sync repo only, then put its Client ID and slug in `GH_APP` in `src/sync/github-sync.js`.
-
-</details>
-
-<a id="privacy"></a>
-<p align="center">
-  <img src="assets/readme/privacy.webp" alt="Privacy: local first, no telemetry, the GitHub token stays in the browser, private SponsorBlock lookups, accessible" width="100%">
-</p>
-
-<a id="development"></a>
-<p align="center">
-  <img src="assets/readme/development.webp" alt="Development: node build.js, plain JavaScript with no dependencies, and the project layout" width="100%">
-</p>
-
-<p align="center">
-  <img src="icons/icon.svg" width="48" alt=""><br>
-  <sub>Stillwatch is an independent project, not affiliated with or endorsed by YouTube or Google.</sub>
-</p>
+<h3 align="center">Stillwatch</h3>
+<p align="center"><a href="#stillwatch">Back to top</a> &nbsp;·&nbsp; <a href="docs/own-github-app.md">Your own GitHub App</a></p>
+<p align="center"><sub>An independent project, not affiliated with or endorsed by YouTube or Google.</sub></p>
+<p align="center"><sub>Made by <a href="https://github.com/sami999khan999">sami999khan999</a></sub></p>
