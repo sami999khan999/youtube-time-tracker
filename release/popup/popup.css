@@ -829,6 +829,10 @@ button.pp-cm-like:disabled { cursor: default; }
      is 6px less, so the art still lines up with the titles. */
   padding: 0 14px 4px; scroll-padding: 0 14px;
 }
+/* List view: every shelf a plain column of rows, no sideways scrolling */
+.ytt-popup .pp-msongs.pp-mlist {
+  display: flex; flex-direction: column; overflow: visible; scroll-snap-type: none;
+}
 .pp-msong {
   display: flex; align-items: center; gap: 10px; min-width: 0; padding: 5px 6px;
   border-radius: 8px; cursor: pointer; scroll-snap-align: start; transition: background 0.15s;
