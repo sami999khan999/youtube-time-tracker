@@ -37,6 +37,7 @@
   // The rest of the next card or column peeks in at the edge.
   let shelves = null;
   let loading = false;
+  let relayout = false;                        // the layout changed mid-load
   let query = "";                              // the search being shown, if any
   const SONG_ROWS = 4;
 
@@ -75,32 +76,43 @@
     li.addEventListener("click", () => (isList ? window.pp.openYtList(v) : playSong(v)));
     return li;
   }
-  // A song as a short row: art, title, artist, and its buttons on hover.
+  // A song (or, in list view, a playlist or album) as a short row: art,
+  // title, artist, and its buttons on hover.
   function songRow(v, showBy) {
+    const isList = v.kind === "playlist";
     const li = el("li", "pp-msong");
-    li.title = `Play ${v.title}`;
+    li.title = isList ? `Open ${v.title}` : `Play ${v.title}`;
     const art = el("div", "pp-msong-art");
-    art.append(cover(v.thumbnail || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, 44), playBtn("Play", () => playSong(v)));
-    const text = el("div", "pp-msong-text");
-    text.append(el("span", "pp-msong-title", v.title), el("span", "pp-msong-sub", [showBy ? v.channel : "", v.extra || v.length].filter(Boolean).join(" • ")));
-    const acts = el("div", "pp-msong-acts");
-    acts.append(
-      iconBtn("queue", "Add to Up Next", (b) => enqueue(v, b)),
-      iconBtn("playlistAdd", "Save to playlist", () => yttOpenPlaylistPicker(v)),
+    art.append(
+      cover(v.thumbnail || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, 44),
+      playBtn(isList ? "Play all" : "Play", () => (isList ? window.pp.playYtList(v) : playSong(v))),
     );
-    li.append(art, text, acts);
-    li.addEventListener("click", () => playSong(v));
+    const text = el("div", "pp-msong-text");
+    const sub = isList ? [v.count, showBy ? v.channel : ""] : [showBy ? v.channel : "", v.extra || v.length];
+    text.append(el("span", "pp-msong-title", v.title), el("span", "pp-msong-sub", sub.filter(Boolean).join(" • ")));
+    li.append(art, text);
+    if (!isList) {
+      const acts = el("div", "pp-msong-acts");
+      acts.append(
+        iconBtn("queue", "Add to Up Next", (b) => enqueue(v, b)),
+        iconBtn("playlistAdd", "Save to playlist", () => yttOpenPlaylistPicker(v)),
+      );
+      li.append(acts);
+    }
+    li.addEventListener("click", () => (isList ? window.pp.openYtList(v) : playSong(v)));
     return li;
   }
   // The first shelf has no title line of its own: its title and arrows are at
-  // the top, beside Refresh (paintHead).
+  // the top, beside Refresh (paintHead). In list view (the list/card switch)
+  // every shelf is a plain column of rows instead, with no arrows.
   function shelfEl(shelf, i) {
     const items = shelf.items;
-    const songs = items.length > SONG_ROWS && items.every((v) => v.kind !== "playlist");
+    const rows = yttViewMode === "list";
+    const songs = rows || (items.length > SONG_ROWS && items.every((v) => v.kind !== "playlist"));
     const showBy = new Set(items.map((v) => v.channel)).size > 1 || items.length === 1;
     const box = el("section", "pp-shelf");
-    const list = el("ul", songs ? "pp-msongs" : "pp-mcards");
-    if (songs) list.style.setProperty("--rows", String(Math.min(SONG_ROWS, items.length)));
+    const list = el("ul", rows ? "pp-msongs pp-mlist" : songs ? "pp-msongs" : "pp-mcards");
+    if (songs && !rows) list.style.setProperty("--rows", String(Math.min(SONG_ROWS, items.length)));
     list.append(...items.map((v) => (songs ? songRow(v, showBy) : card(v, showBy))));
     const nav = el("div", "pp-shelf-nav");
     const step = (dir) => list.scrollBy({ left: dir * list.clientWidth * 0.85, behavior: "smooth" });
@@ -115,9 +127,12 @@
       prev.disabled = list.scrollLeft <= 2;
       next.disabled = list.scrollLeft >= max - 2;
     };
-    list.addEventListener("scroll", sync, { passive: true });
-    new ResizeObserver(sync).observe(list);
-    dragScroll(list, { wheel: false });
+    if (rows) nav.classList.add("hidden");
+    else {
+      list.addEventListener("scroll", sync, { passive: true });
+      new ResizeObserver(sync).observe(list);
+      dragScroll(list, { wheel: false });
+    }
     if (i === 0) $("pp-music-nav").replaceChildren(nav);
     else {
       const head = el("div", "pp-shelf-head");
@@ -180,12 +195,13 @@
         });
         chrome.storage.session.set({ [HOME_KEY]: shelves }).catch(() => {});
       }
-      paintHome({ add });
+      paintHome({ add: add && !relayout });
     } catch {
       if (shelves) paintHome();
       else $("pp-music-home").replaceChildren(messageRow("Couldn't reach YouTube Music."));
     } finally {
       loading = false;
+      relayout = false;
       $("pp-music-refresh").classList.remove("spinning");
     }
   }
@@ -211,7 +227,7 @@
 
   registerView({
     name: "music",
-    nav: { title: "Music", icon: "disc", order: 35 },
+    nav: { title: "Music", icon: "music", order: 35 },
     html: `
       <div class="ytt-search-row">
         <form id="pp-music-form" class="list-search-bar">
@@ -247,6 +263,12 @@
       });
       $("pp-music-clear").addEventListener("click", clear);
       $("pp-music-refresh").addEventListener("click", () => (results.state ? results.refresh() : loadHome(true)));
+      // The list/card switch: lay the shelves out again (search results
+      // follow it on their own).
+      document.addEventListener("ytt-view-mode", () => {
+        if (loading) relayout = true;
+        else if (shelves) paintHome();
+      });
     },
   });
 })();
