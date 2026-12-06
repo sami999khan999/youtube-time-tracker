@@ -51,6 +51,16 @@
     });
     return b;
   };
+  // A cover: fades in over its placeholder once it's there. YouTube Music's own
+  // pictures come in any size, so ask for the one shown (at 2x).
+  function cover(src, px) {
+    const img = el("img", "pp-cover");
+    img.alt = "";
+    img.loading = "lazy";
+    img.addEventListener("load", () => img.classList.add("in"), { once: true });
+    img.src = src.replace(/=w\d+-h\d+/, `=w${px * 2}-h${px * 2}`);
+    return img;
+  }
   // A playlist, album or song as a card. `by` is left off when every card on
   // the shelf has the same one (your own playlists).
   function card(v, showBy) {
@@ -58,11 +68,7 @@
     const li = el("li", "pp-mcard");
     li.title = isList ? `Open ${v.title}` : `Play ${v.title}`;
     const art = el("div", "pp-mcard-art");
-    const img = el("img");
-    img.alt = "";
-    img.loading = "lazy";
-    img.src = v.thumbnail || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`;
-    art.append(img);
+    art.append(cover(v.thumbnail || `https://i.ytimg.com/vi/${v.id}/hqdefault.jpg`, 132));
     art.append(playBtn(isList ? "Play all" : "Play", () => (isList ? window.pp.playYtList(v) : playSong(v))));
     const sub = isList ? [v.count, showBy ? v.channel : ""] : [showBy ? v.channel : "", v.length];
     li.append(art, el("span", "pp-mcard-title", v.title), el("span", "pp-mcard-sub", sub.filter(Boolean).join(" • ")));
@@ -74,11 +80,7 @@
     const li = el("li", "pp-msong");
     li.title = `Play ${v.title}`;
     const art = el("div", "pp-msong-art");
-    const img = el("img");
-    img.alt = "";
-    img.loading = "lazy";
-    img.src = v.thumbnail || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`;
-    art.append(img, playBtn("Play", () => playSong(v)));
+    art.append(cover(v.thumbnail || `https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`, 44), playBtn("Play", () => playSong(v)));
     const text = el("div", "pp-msong-text");
     text.append(el("span", "pp-msong-title", v.title), el("span", "pp-msong-sub", [showBy ? v.channel : "", v.extra || v.length].filter(Boolean).join(" • ")));
     const acts = el("div", "pp-msong-acts");
@@ -129,13 +131,33 @@
     $("pp-music-name").textContent = query ? `Results for "${query}"` : shelves?.[0]?.title || "YouTube Music";
     $("pp-music-nav").classList.toggle("hidden", !!query);
   }
-  function paintHome() {
-    $("pp-music-nav").replaceChildren();
-    $("pp-music-home").replaceChildren(
-      ...(shelves?.length
-        ? shelves.map(shelfEl)
-        : [emptyState({ icon: "disc", title: "Nothing here yet", text: "Search for a song, an album or a playlist." })]),
-    );
+  // A shelf still on its way: the shape of one, without the content.
+  function skeleton(head = true) {
+    const box = el("section", "pp-shelf pp-skel");
+    box.setAttribute("aria-hidden", "true");
+    if (head) box.append(el("div", "pp-shelf-head"));
+    const list = el("ul", "pp-mcards");
+    for (let i = 0; i < 4; i++) {
+      const li = el("li", "pp-mcard");
+      li.append(el("div", "pp-mcard-art"), el("span", "pp-skel-line"), el("span", "pp-skel-line short"));
+      list.append(li);
+    }
+    box.append(list);
+    return box;
+  }
+  // `add`: keep the shelves already there and add the new ones after them.
+  // `more`: others are still loading.
+  function paintHome({ add = false, more = false } = {}) {
+    const box = $("pp-music-home");
+    if (add) box.querySelectorAll(".pp-skel").forEach((s) => s.remove());
+    else {
+      $("pp-music-nav").replaceChildren();
+      box.replaceChildren();
+    }
+    const have = box.children.length;
+    box.append(...(shelves || []).slice(have).map((s, i) => shelfEl(s, have + i)));
+    if (more) box.append(skeleton());
+    else if (!shelves?.length) box.append(emptyState({ icon: "disc", title: "Nothing here yet", text: "Search for a song, an album or a playlist." }));
     paintHead();
   }
   async function loadHome(force = false) {
@@ -144,12 +166,21 @@
     $("pp-music-refresh").classList.add("spinning");
     try {
       if (!force) shelves = (await chrome.storage.session.get(HOME_KEY))[HOME_KEY] || null;
-      if (!shelves) $("pp-music-home").replaceChildren(messageRow("Loading...", true));
-      if (!shelves || force) {
-        shelves = await ytMusic.home();
+      // Nothing to show yet: shelves appear as they come. A refresh keeps the
+      // ones on screen until the new ones are all there.
+      const fresh = !shelves;
+      let add = false;
+      if (fresh) $("pp-music-home").replaceChildren(skeleton(false), skeleton(), skeleton());
+      if (fresh || force) {
+        shelves = await ytMusic.home((part) => {
+          if (!fresh) return;
+          shelves = part;
+          paintHome({ add, more: true });
+          add = true;
+        });
         chrome.storage.session.set({ [HOME_KEY]: shelves }).catch(() => {});
       }
-      paintHome();
+      paintHome({ add });
     } catch {
       if (shelves) paintHome();
       else $("pp-music-home").replaceChildren(messageRow("Couldn't reach YouTube Music."));

@@ -127,21 +127,23 @@ const ytMusic = (() => {
       .map((s) => ({ title: textOf(find(s.header, "title")[0] || s.title), items: collectVideos(s.contents || s.items) }))
       .filter((s) => s.items.length);
   }
-  async function home() {
+  // It comes in parts: onPart gets the shelves so far, while more are on the way.
+  async function home(onPart = () => {}) {
     const cfg = await config();
     const [first, library] = await Promise.all([
       api(cfg, "browse", { browseId: "FEmusic_home" }),
       // Your playlists; signed out there are none.
       api(cfg, "browse", { browseId: "FEmusic_liked_playlists" }).catch(() => null),
     ]);
-    const shelves = shelvesOf(first);
+    const mine = collectVideos(library).filter((v) => v.kind);
+    const shelves = [...(mine.length ? [{ title: "Your playlists", items: mine }] : []), ...shelvesOf(first)];
     for (let token = nextToken(first), i = 0; token && i < 2; i++) {
+      if (shelves.length) onPart([...shelves]);
       const more = await fetchMore(cfg, "browse", token).catch(() => null);
       shelves.push(...shelvesOf(more));
       token = nextToken(more);
     }
-    const mine = collectVideos(library).filter((v) => v.kind);
-    return [...(mine.length ? [{ title: "Your playlists", items: mine }] : []), ...shelves];
+    return shelves;
   }
 
   return { collectVideos, collectChips, nextToken, api, fetchMore, fetchPage, shelvesOf, home };

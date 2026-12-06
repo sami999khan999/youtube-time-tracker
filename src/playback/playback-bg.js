@@ -34,8 +34,13 @@ async function sponsorSegments(id) {
   return segments;
 }
 
-async function handlePlaybackMessage(request) {
+async function handlePlaybackMessage(request, sender) {
   switch (request.action) {
+    case "PLAYBACK_AWAY":
+      // Its window is no longer drawn (another workspace, minimized, covered).
+      // A tab switched away from is Chrome's to float, not ours.
+      if (sender.tab?.active && playbackSettings.autoPip) await floatLeft(sender.tab, "unseen");
+      return { ok: true };
     case "PLAYBACK_RESUME":
       return { time: resumePoint(request.id) };
     case "PLAYBACK_SPONSORS":
@@ -44,5 +49,62 @@ async function handlePlaybackMessage(request) {
       return { markers: await ytData.fetchHeat(request.id) };
     default:
       return { error: "Unknown playback action" };
+  }
+}
+
+// ─── Floating when the window is left ───
+// Chrome floats a video when its tab is left, not when its window is. So when
+// the focus moves, a video playing in a window that lost it floats, and goes
+// back when its window has the focus again.
+const focusedWindow = async () => (await chrome.windows.getAll()).find((w) => w.focused)?.id ?? null;
+let focusTimer = 0;
+chrome.windows.onFocusChanged.addListener(() => {
+  // Moving between two Chrome windows passes through "none": wait for it to settle.
+  clearTimeout(focusTimer);
+  focusTimer = setTimeout(() => followFocus().catch(() => {}), 300);
+});
+async function followFocus() {
+  if (popupPage) return; // it's our own popup that took the focus
+  const focused = await focusedWindow();
+  const tabs = await chrome.tabs.query({ active: true, url: "*://www.youtube.com/*" });
+  for (const tab of tabs.filter((t) => t.windowId === focused)) tellTab(tab, "WINDOW_BACK");
+  if (!playbackSettings.autoPip) return;
+  // Only one video can float: the one you can hear comes first.
+  const left = tabs.filter((t) => t.windowId !== focused).sort((a, b) => b.audible - a.audible);
+  for (const tab of left) {
+    if (!(await floatLeft(tab, "focus"))) continue;
+    // Came back in the meantime.
+    if ((await focusedWindow()) === tab.windowId) tellTab(tab, "WINDOW_BACK");
+    return;
+  }
+}
+const tellTab = (tab, action, why) => chrome.tabs.sendMessage(tab.id, { action, why }, { frameId: 0 }).catch(() => null);
+// Asks the page whether its video should float, and floats it. True if it did.
+const floating = new Set(); // tab ids being floated
+async function floatLeft(tab, why) {
+  if (floating.has(tab.id)) return false;
+  floating.add(tab.id);
+  try {
+    const result = (await tellTab(tab, "WINDOW_LEFT", why))?.result;
+    if (result === "ask") await floatTab(tab.id);
+    return result === "ok" || result === "ask";
+  } finally {
+    floating.delete(tab.id);
+  }
+}
+// Chrome only floats a video for a click on its page: given through
+// chrome.debugger, as for the background player (togglePip in player-bg.js).
+async function floatTab(tabId) {
+  const target = { tabId };
+  await chrome.debugger.attach(target, "1.3");
+  try {
+    await chrome.debugger.sendCommand(target, "Runtime.evaluate", {
+      expression: `document.querySelector("#movie_player video.html5-main-video")?.requestPictureInPicture().then(() => "ok", String)`,
+      awaitPromise: true,
+      userGesture: true,
+      returnByValue: true,
+    });
+  } finally {
+    chrome.debugger.detach(target).catch(() => {});
   }
 }

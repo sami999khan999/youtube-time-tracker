@@ -7,16 +7,18 @@ function initializeDropdowns() {
     // 1. Clean up existing listeners if any (re-initialization safety)
     document.querySelectorAll('.custom-dropdown').forEach(dropdown => {
         const trigger = dropdown.querySelector('.dropdown-trigger');
-        if (trigger) {
-            // Remove existing to avoid double binding
-            const newTrigger = trigger.cloneNode(true);
-            trigger.parentNode.replaceChild(newTrigger, trigger);
-            
-            newTrigger.addEventListener('click', (e) => {
-                e.stopPropagation();
-                toggleDropdown(dropdown);
-            });
-        }
+        // The popup's views menu only borrows the look: it handles its own
+        // clicks, and cloning its items would drop them.
+        if (!trigger) return;
+
+        // Remove existing to avoid double binding
+        const newTrigger = trigger.cloneNode(true);
+        trigger.parentNode.replaceChild(newTrigger, trigger);
+
+        newTrigger.addEventListener('click', (e) => {
+            e.stopPropagation();
+            toggleDropdown(dropdown);
+        });
 
         dropdown.querySelectorAll('.dropdown-item').forEach(item => {
             const newItem = item.cloneNode(true);

@@ -153,7 +153,7 @@
 .ytt-pl-thumb-btn.show { opacity: 1; transform: scale(1); }
 /* Inside YouTube's hover preview: placed by CSS, over the playing video. */
 .ytt-pl-thumb-btn.inside { position: absolute; top: 8px; left: 8px; z-index: 1000; }
-.ytt-pl-thumb-btn:hover { background: #e11d48; }
+.ytt-pl-thumb-btn:hover { background: #000; }
 
 /* Buttons on the watch page and playlist pages */
 .ytt-pl-page-btn {

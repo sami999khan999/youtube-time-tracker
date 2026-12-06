@@ -1,24 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
   <!-- Stillwatch: a stopwatch whose face is a play button. The bright arc is
        the time you've watched; the faint track is the rest of the hour. -->
-  <defs>
-    <linearGradient id="tile" x1="16" y1="8" x2="112" y2="120" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fb7185"/>
-      <stop offset="0.45" stop-color="#e11d48"/>
-      <stop offset="1" stop-color="#881337"/>
-    </linearGradient>
-    <radialGradient id="glow" cx="40" cy="22" r="90" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#fff" stop-opacity="0.28"/>
-      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
-    </radialGradient>
-    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#4c0519" stop-opacity="0"/>
-      <stop offset="1" stop-color="#4c0519" stop-opacity="0.35"/>
-    </linearGradient>
-  </defs>
-
-  <rect x="6" y="6" width="116" height="116" rx="30" fill="url(#tile)"/>
-  <rect x="6" y="6" width="116" height="116" rx="30" fill="url(#glow)"/>
+  <rect x="6" y="6" width="116" height="116" rx="30" fill="#e11d48"/>
   <rect x="6.75" y="6.75" width="114.5" height="114.5" rx="29.25" fill="none" stroke="#fff" stroke-opacity="0.18" stroke-width="1.5"/>
 
   <!-- crown and side button -->
@@ -27,7 +10,6 @@
   <rect x="89" y="36" width="10" height="8" rx="3" fill="#fff" fill-opacity="0.85" transform="rotate(45 94 40)"/>
 
   <!-- dial: faint track, watched arc (about 3/4 of the way round) -->
-  <circle cx="64" cy="70" r="34" fill="url(#shade)"/>
   <circle cx="64" cy="70" r="34" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="8"/>
   <circle cx="64" cy="70" r="34" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round"
           stroke-dasharray="160 213.6" transform="rotate(-90 64 70)"/>

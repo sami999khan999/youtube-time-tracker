@@ -287,7 +287,7 @@ runtime.onMessage.addListener((request, sender, sendResponse) => {
         } else if (request.action.startsWith("PLAYER_")) {
           safeResponse(await handlePlayerMessage(request, sender));
         } else if (request.action.startsWith("PLAYBACK_")) {
-          safeResponse(await handlePlaybackMessage(request));
+          safeResponse(await handlePlaybackMessage(request, sender));
         } else if (request.action.startsWith("PLAYLIST_")) {
           safeResponse(await handlePlaylistMessage(request));
         } else if (request.action.startsWith("GITHUB_")) {

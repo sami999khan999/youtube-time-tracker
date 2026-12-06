@@ -244,4 +244,5 @@ function setupSidebarLogic(btn) {
 
   // Bind all events (filters, navigation, settings, open/close)
   bindSidebarEvents(sidebar, btn, dragStatus);
+  yttWatchSheetScreens(sidebar);
 }

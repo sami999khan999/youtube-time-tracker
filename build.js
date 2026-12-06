@@ -28,6 +28,7 @@ const JS_FILES = [
     'shared/dropdown.js',
     'shared/glass-auto.js',
     'shared/view-mode.js',
+    'shared/motion.js',
     'shared/suggestions.js',
     'shared/focus-mode.js',
     'shared/playlist-picker.js',

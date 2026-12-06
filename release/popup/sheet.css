@@ -1,4 +1,4 @@
-/* Side sheet styles for the popup — Built at: 2026-12-03T14:54:11.470Z */
+/* Side sheet styles for the popup — Built at: 2026-12-05T16:01:01.429Z */
 
 /* ─── src/shared/theme.css ─── */
 /* === Theme Variables === */
@@ -825,7 +825,7 @@ html.ytt-view-switching .ytt-cardable * { transition: none !important; }
   -webkit-backdrop-filter: blur(20px);
   z-index: 2147483646;
   transform: translateX(100%);
-  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.38s cubic-bezier(0.2, 0, 0, 1); /* as shared/motion.js */
   display: flex;
   flex-direction: column;
   border-left: 1px solid var(--stats-border);
@@ -866,6 +866,7 @@ body.yt-shorts-resizing-active {
 
 .stats-body {
   flex: 1;
+  overflow-x: hidden; /* screens slide in sideways */
   overflow-y: auto;
   padding: 16px 20px;
   background: var(--stats-bg);
@@ -4284,7 +4285,7 @@ html[data-ytt-focus] ytd-banner-promo-renderer {
 .ytt-pl-thumb-btn.show { opacity: 1; transform: scale(1); }
 /* Inside YouTube's hover preview: placed by CSS, over the playing video. */
 .ytt-pl-thumb-btn.inside { position: absolute; top: 8px; left: 8px; z-index: 1000; }
-.ytt-pl-thumb-btn:hover { background: #e11d48; }
+.ytt-pl-thumb-btn:hover { background: #000; }
 
 /* Buttons on the watch page and playlist pages */
 .ytt-pl-page-btn {
