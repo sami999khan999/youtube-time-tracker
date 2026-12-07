@@ -41,6 +41,10 @@ const GH_DEFAULTS = {
 };
 // Settings that follow you between devices. Backup settings go too, minus
 // lastReminderTime (when this browser last showed the download reminder).
+// Left out on purpose, because each screen or browser needs its own: sidebar
+// width, the sidebar button's and the mini player's positions, which view was
+// open last, and Chrome's own shortcuts (chrome://extensions/shortcuts, which
+// an extension can't set).
 const GH_SHARED_KEYS = [
   "ytt_shorts_settings",
   "ytt_break_settings",
@@ -54,6 +58,9 @@ const GH_SHARED_KEYS = [
   "ytt_keybind_settings",
   "ytt_adblock_settings",
   "ytt_playback_settings",
+  "ytt_list_view",
+  "ytt_player_volume",
+  "ytt_player_autoplay",
 ];
 
 let syncState = { remote: {}, deleted: { videos: {}, clearedAt: 0 }, settingsBase: {}, knownPlaylists: null };

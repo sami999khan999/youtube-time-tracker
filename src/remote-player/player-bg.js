@@ -80,6 +80,14 @@ let autoplayOn = true;
 chrome.storage.local.get("ytt_player_autoplay").then((r) => {
   if (typeof r.ytt_player_autoplay === "boolean") autoplayOn = r.ytt_player_autoplay;
 });
+// Both can also arrive from another device through the GitHub sync.
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== "local") return;
+  const vol = changes.ytt_player_volume?.newValue;
+  if (typeof vol === "number") savedVolume = vol;
+  const auto = changes.ytt_player_autoplay?.newValue;
+  if (typeof auto === "boolean") autoplayOn = auto;
+});
 
 function frameUrl(role, id, startAt = 0, paused = false) {
   let url = `https://www.youtube.com/watch?v=${id}&ytt_frame=${role}`;
