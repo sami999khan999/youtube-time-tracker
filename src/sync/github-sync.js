@@ -7,7 +7,8 @@
 //   ytt_github_sync_settings  { enabled, repo: "owner/name", branch, path, token,
 //                               auth: { login, refreshToken, expiresAt },
 //                               intervalValue, intervalUnit, deviceName }
-//   ytt_github_sync_status    { running, lastSync, lastError, lastPushed, devices }
+//   ytt_github_sync_status    { running, lastSync, lastError, lastPushed, devices,
+//                               deviceList: [{ id, name, updatedAt, current }] }
 //   ytt_sync_device           { id }
 //   ytt_sync_state            { remote: {deviceId: history}, deleted, settingsBase, knownPlaylists }
 //
@@ -209,7 +210,8 @@ async function applySharedSettings(values) {
 
 // mode "sync": upload this device's data and take in everyone else's.
 // mode "push": upload only; nothing on this device changes.
-async function githubSyncOnce(mode) {
+// drop: device ids to take out of the file (only ever this browser's own).
+async function githubSyncOnce(mode, drop = []) {
   await syncStateReady;
   await loadPromise;
   const cfg = ghCheckConfig(await ghFreshSettings());
@@ -230,7 +232,7 @@ async function githubSyncOnce(mode) {
     let remote = oldRemote;
     if (mode === "sync") {
       remote = {};
-      for (const [id, dev] of Object.entries(file.devices)) if (id !== device.id && dev?.history) remote[id] = tomb(dev.history);
+      for (const [id, dev] of Object.entries(file.devices)) if (id !== device.id && !drop.includes(id) && dev?.history) remote[id] = tomb(dev.history);
     }
     allHistory = cleanupOldHistory(syncMerge.addHistory(own, syncMerge.sumHistories(Object.values(remote))), retentionSettings.duration);
     syncState.remote = remote;
@@ -249,6 +251,7 @@ async function githubSyncOnce(mode) {
     const prev = file.devices[device.id];
     if (!prev || prev.name !== deviceName || syncMerge.stable(prev.history) !== syncMerge.stable(own))
       next.devices[device.id] = { name: deviceName, updatedAt: Date.now(), history: own };
+    for (const id of drop) if (id !== device.id) delete next.devices[id];
     await historyWrite;
     broadcastHistoryToTabs();
 
@@ -270,18 +273,80 @@ async function githubSyncOnce(mode) {
       await saveSyncState();
     }
     const devices = Object.entries(next.devices).map(([id, d]) => (id === device.id ? `${d.name} (this one)` : d.name));
-    return { pushed: changed, devices };
+    return { pushed: changed, devices, deviceList: ghDeviceList(next, device.id), file: next };
   }
   throw new Error("Other devices kept writing at the same time; try again");
 }
 
+// The browsers in the sync file, for the "This Browser" picker.
+const ghDeviceList = (file, currentId) =>
+  Object.entries(file.devices || {})
+    .map(([id, d]) => ({ id, name: d?.name || "Unnamed", updatedAt: d?.updatedAt || 0, current: id === currentId }))
+    .sort((a, b) => b.current - a.current || b.updatedAt - a.updatedAt);
+
+// Carry on as another browser in the file (after a reinstall, say). Nothing
+// is lost and it can be undone: this browser's time so far stays in the file
+// under its old entry, now counted as another browser's, and the chosen
+// entry's time becomes this browser's own. An old entry with no time is
+// taken out rather than left behind.
+async function githubUseDeviceOnce(id) {
+  const current = await ghDevice();
+  if (id === current.id) return githubSyncOnce("sync");
+  // First a full sync: our time is in the file and the target's is fresh here.
+  const { file } = await githubSyncOnce("sync");
+  const target = file.devices[id];
+  if (!target) throw new Error("That browser isn't in the sync file any more");
+  const ours = file.devices[current.id]?.history;
+  const keepOld = !!ours && Object.keys(ours).length > 0;
+  const remote = { ...syncState.remote };
+  delete remote[id];
+  if (keepOld) remote[current.id] = syncMerge.clone(ours);
+  syncState.remote = remote;
+  await saveSyncState();
+  await chrome.storage.local.set({
+    ytt_sync_device: { id },
+    [GH_SETTINGS_KEY]: { ...(await ghSettings()), deviceName: target.name || "" },
+  });
+  return githubSyncOnce("sync", keepOld ? [] : [current.id]);
+}
+
+// Take another browser out of the sync file. keepTime: its watch time stays,
+// now counted as this browser's own; otherwise it goes from every browser.
+// (A browser that still syncs puts itself back, with whatever it still has.)
+async function githubDeleteDeviceOnce(id, keepTime) {
+  const current = await ghDevice();
+  if (id === current.id) throw new Error("This browser can't delete itself; switch to another first");
+  // First a full sync, so what we hold for it matches the file.
+  const { file } = await githubSyncOnce("sync");
+  if (!file.devices[id]) throw new Error("That browser isn't in the sync file any more");
+  // Out of "the others' share": kept, it becomes ours; not kept, it's
+  // subtracted as theirs and not added back.
+  const before = syncState.remote;
+  if (keepTime) {
+    syncState.remote = { ...before };
+    delete syncState.remote[id];
+    await saveSyncState();
+  }
+  try {
+    return await githubSyncOnce("sync", [id]);
+  } catch (e) {
+    // Not written. Kept time must go back to being theirs, or the next sync
+    // would count it twice; dropped time just comes back from the file.
+    if (keepTime) {
+      syncState.remote = before;
+      await saveSyncState();
+    }
+    throw e;
+  }
+}
+
 let ghQueue = Promise.resolve();
-function githubSync(mode = "sync") {
+function githubSync(mode = "sync", job = () => githubSyncOnce(mode)) {
   const run = ghQueue.then(async () => {
     await setGhStatus({ running: true });
     try {
-      const r = await githubSyncOnce(mode);
-      return await setGhStatus({ running: false, lastSync: Date.now(), lastError: null, lastPushed: r.pushed, devices: r.devices });
+      const r = await job();
+      return await setGhStatus({ running: false, lastSync: Date.now(), lastError: null, lastPushed: r.pushed, devices: r.devices, deviceList: r.deviceList });
     } catch (e) {
       console.warn("YTT GitHub sync:", e.message);
       return await setGhStatus({ running: false, lastError: e.message, lastErrorAt: Date.now() });
@@ -479,9 +544,29 @@ async function handleGithubMessage(request) {
         for (const k of allowed) if (request.settings && k in request.settings) cfg[k] = request.settings[k];
         await chrome.storage.local.set({ [GH_SETTINGS_KEY]: cfg });
         await scheduleGithubSync();
+        const ready = cfg.repo && cfg.token;
         // Turning sync on runs it straight away.
-        if (cfg.enabled && !before.enabled && cfg.repo && cfg.token) githubSync("sync");
+        if (cfg.enabled && !before.enabled && ready) githubSync("sync");
+        // A new name goes up now, so the other browsers' lists show it.
+        else if (ready && cfg.deviceName !== before.deviceName) await githubSync("push");
         return { success: true };
+      }
+      case "GITHUB_LIST_DEVICES": {
+        const cfg = ghCheckConfig(await ghFreshSettings());
+        const { file } = await ghReadFile(cfg);
+        const deviceList = ghDeviceList(file, (await ghDevice()).id);
+        await setGhStatus({ deviceList });
+        return { success: true, devices: deviceList };
+      }
+      case "GITHUB_DELETE_DEVICE": {
+        const status = await githubSync("sync", () => githubDeleteDeviceOnce(String(request.id || ""), !!request.keepTime));
+        if (status.lastError) return { success: false, error: status.lastError };
+        return { success: true, status };
+      }
+      case "GITHUB_USE_DEVICE": {
+        const status = await githubSync("sync", () => githubUseDeviceOnce(String(request.id || "")));
+        if (status.lastError) return { success: false, error: status.lastError };
+        return { success: true, status };
       }
       case "GITHUB_GET_SETTINGS": {
         // No token goes back to a page: only who is signed in.

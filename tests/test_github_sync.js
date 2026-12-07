@@ -238,6 +238,84 @@ function makeBrowser(name, history) {
   await C.run(`handleGithubMessage({ action: "GITHUB_SIGN_OUT" })`);
   assert.strictEqual(C.store.ytt_github_sync_settings.token, "");
 
+  // "This Browser" picker: the list, and carrying on as another browser.
+  {
+    const before = total(A.history());
+    const byName = (n) => Object.values(JSON.parse(repo.text).devices).find((d) => d.name === n);
+    const laptopOwn = total(byName("Laptop").history);
+    // A reinstalled Laptop with a little new time: it carries on as Laptop.
+    const N = makeBrowser("This browser", { [D]: { watchTime: 5, activeTime: 5, videos: [video(D, "new", 5)] } });
+    await N.sync();
+    const list = JSON.parse(JSON.stringify(await N.run(`handleGithubMessage({ action: "GITHUB_LIST_DEVICES" })`)));
+    assert.ok(list.success, list.error);
+    assert.deepStrictEqual(list.devices.map((d) => d.name).sort(), ["Desktop", "Laptop", "This browser"]);
+    assert.strictEqual(list.devices[0].current, true, "this browser first");
+    const laptop = list.devices.find((d) => d.name === "Laptop");
+    const r = await N.run(`handleGithubMessage({ action: "GITHUB_USE_DEVICE", id: ${JSON.stringify(laptop.id)} })`);
+    assert.ok(r.success, r.error);
+    assert.strictEqual(N.store.ytt_sync_device.id, laptop.id);
+    assert.strictEqual(N.store.ytt_github_sync_settings.deviceName, "Laptop");
+    assert.strictEqual(total(N.history()), before + 5, "nothing lost or doubled");
+    const f = JSON.parse(repo.text);
+    assert.strictEqual(total(f.devices[laptop.id].history), laptopOwn, "Laptop's time is now this browser's own");
+    assert.strictEqual(total(byName("This browser").history), 5, "the old entry keeps its time");
+    await B.sync();
+    assert.strictEqual(total(B.history()), before + 5);
+
+    // An empty new browser that picks Desktop leaves no empty entry behind.
+    const E = makeBrowser("Spare", {});
+    await E.sync();
+    const desk = (await E.run(`handleGithubMessage({ action: "GITHUB_LIST_DEVICES" })`)).devices.find((d) => d.name === "Desktop");
+    const count = Object.keys(JSON.parse(repo.text).devices).length;
+    assert.ok((await E.run(`handleGithubMessage({ action: "GITHUB_USE_DEVICE", id: ${JSON.stringify(desk.id)} })`)).success);
+    assert.strictEqual(Object.keys(JSON.parse(repo.text).devices).length, count - 1);
+    assert.ok(!Object.values(JSON.parse(repo.text).devices).some((d) => d.name === "Spare"));
+    assert.strictEqual(total(E.history()), before + 5);
+
+    // Typing a new name renames this browser in the file.
+    await E.run(`handleGithubMessage({ action: "GITHUB_SAVE_SETTINGS", settings: { deviceName: "Work PC" } })`);
+    assert.strictEqual(JSON.parse(repo.text).devices[desk.id].name, "Work PC");
+  }
+
+  // Deleting a browser from the file.
+  {
+    const devs = () => JSON.parse(repo.text).devices;
+    const idOf = (n) => Object.keys(devs()).find((id) => devs()[id].name === n);
+    const X = makeBrowser("Phone", { [D]: { watchTime: 9, activeTime: 9, videos: [video(D, "ph", 9)] } });
+    await X.sync();
+    const all = total(X.history());
+    await B.sync();
+    assert.strictEqual(total(B.history()), all);
+    const bOwn = total(devs()[idOf("Desktop")]?.history || {});
+
+    // Can't delete itself.
+    const self = await X.run(`handleGithubMessage({ action: "GITHUB_DELETE_DEVICE", id: ${JSON.stringify(idOf("Phone"))} })`);
+    assert.ok(!self.success);
+
+    // Keep its time: gone from the file, totals unchanged, it moved to B.
+    const phone = idOf("Phone");
+    const k = await B.run(`handleGithubMessage({ action: "GITHUB_DELETE_DEVICE", id: ${JSON.stringify(phone)}, keepTime: true })`);
+    assert.ok(k.success, k.error);
+    assert.ok(!devs()[phone]);
+    assert.strictEqual(total(B.history()), all);
+    const bEntry = Object.values(devs()).find((d) => d.name === B.store.ytt_github_sync_settings.deviceName);
+    assert.strictEqual(total(bEntry.history), bOwn + 9, "its time is now B's own");
+    await A.sync();
+    assert.strictEqual(total(A.history()), all);
+
+    // Delete its time too: gone from every browser.
+    const ts = idOf("This browser");
+    const gone = total(devs()[ts].history);
+    const d = await B.run(`handleGithubMessage({ action: "GITHUB_DELETE_DEVICE", id: ${JSON.stringify(ts)} })`);
+    assert.ok(d.success, d.error);
+    assert.ok(!devs()[ts]);
+    assert.strictEqual(total(B.history()), all - gone);
+    await A.sync();
+    assert.strictEqual(total(A.history()), all - gone);
+    await B.sync();
+    assert.strictEqual(total(B.history()), all - gone, "stays gone");
+  }
+
   console.log("GitHub sync tests passed");
 })().catch((e) => {
   console.error(e);

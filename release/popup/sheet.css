@@ -1,4 +1,4 @@
-/* Side sheet styles for the popup — Built at: 2026-12-06T11:55:42.186Z */
+/* Side sheet styles for the popup — Built at: 2026-12-06T18:54:26.036Z */
 
 /* ─── src/shared/theme.css ─── */
 /* === Theme Variables === */
@@ -3715,6 +3715,70 @@ body.yt-shorts-resizing-active {
 .gh-status[data-state="error"] .gh-status-main { color: var(--stats-primary); }
 .gh-status-sub { font-size: 12px; color: var(--stats-text-secondary); word-break: break-word; }
 .gh-status-sub:empty { display: none; }
+
+/* "This Browser": a search box over the browsers in the sync file */
+.gh-combo { position: relative; width: 100%; }
+#gh-sync-section .gh-combo .settings-text-input { padding-right: 36px; }
+.gh-combo-chevron {
+  position: absolute; right: 12px; top: 11px; cursor: pointer;
+  color: var(--stats-primary); opacity: 0.7;
+  transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.gh-combo.open .gh-combo-chevron { transform: rotate(180deg); opacity: 1; }
+.gh-combo-menu {
+  position: absolute; left: 0; right: 0; top: calc(100% + 8px); z-index: 1000;
+  max-height: 240px; overflow-y: auto; padding: 6px;
+  background: var(--stats-sidebar-bg); border: 1px solid var(--stats-border); border-radius: 14px;
+  box-shadow: 0 12px 40px var(--stats-shadow);
+  backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+  opacity: 0; visibility: hidden; transform: translateY(8px) scale(0.97); transform-origin: top center;
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s;
+}
+.gh-combo.open .gh-combo-menu { opacity: 1; visibility: visible; transform: none; }
+.gh-combo-item {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px;
+  cursor: pointer; color: var(--stats-text-secondary);
+}
+.gh-combo-item.hi { background: var(--stats-card-accent-bg); color: var(--stats-primary); }
+.gh-combo-item.create { color: var(--stats-primary); }
+.gh-combo-icon, .gh-combo-check { display: flex; flex-shrink: 0; }
+.gh-combo-icon svg, .gh-combo-check svg { width: 16px; height: 16px; }
+.gh-combo-check { margin-left: auto; color: var(--stats-primary); }
+.gh-combo-text { display: flex; flex-direction: column; min-width: 0; }
+.gh-combo-name {
+  font-size: 13px; font-weight: 600; color: var(--stats-text-primary);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.gh-combo-item.create .gh-combo-name, .gh-combo-item.hi .gh-combo-name { color: var(--stats-primary); }
+.gh-combo-sub { font-size: 11px; color: var(--stats-text-secondary); }
+.gh-combo-sub:empty { display: none; }
+.gh-combo-empty { padding: 10px; font-size: 12px; color: var(--stats-text-secondary); text-align: center; }
+.gh-combo-del {
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 28px; height: 28px; margin-left: auto; padding: 0; border: none; border-radius: 8px;
+  background: transparent; color: var(--stats-text-secondary); cursor: pointer;
+  opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s;
+}
+.gh-combo-del svg { width: 15px; height: 15px; }
+.gh-combo-item:hover .gh-combo-del, .gh-combo-item.hi .gh-combo-del, .gh-combo-del:focus-visible { opacity: 1; }
+.gh-combo-del:hover { background: rgba(225, 29, 72, 0.12); color: var(--stats-primary); }
+@media (hover: none) { .gh-combo-del { opacity: 1; } }
+
+/* Delete a browser: two ways, then Cancel */
+.gh-delete-modal .stats-modal-icon { color: var(--stats-primary); }
+.gh-delete-modal .stats-modal-icon svg { width: 36px; height: 36px; }
+.gh-delete-modal .stats-modal-message { margin-bottom: 20px; }
+.gh-delete-actions { display: flex; flex-direction: column; gap: 10px; }
+.gh-delete-choice {
+  display: flex; flex-direction: column; gap: 3px; padding: 12px 14px; text-align: left;
+  border-radius: 12px; border: 1px solid var(--stats-border); background: var(--stats-btn-bg);
+  color: var(--stats-text-primary); cursor: pointer; font: inherit; transition: all 0.2s;
+}
+.gh-delete-choice:hover, .gh-delete-choice:focus-visible { border-color: var(--stats-primary); background: var(--stats-card-accent-bg); outline: none; }
+.gh-delete-choice-title { font-size: 14px; font-weight: 700; }
+.gh-delete-choice-desc { font-size: 12px; color: var(--stats-text-secondary); line-height: 1.4; }
+.gh-delete-choice.danger .gh-delete-choice-title { color: var(--stats-primary); }
+.gh-delete-actions .modal-btn { flex: none; }
 
 
 /* ─── src/settings/opacity.css ─── */
