@@ -89,15 +89,15 @@ function getSidebarHTML() {
             <div id="history-view">
                 <div class="stats-dashboard">
                     <div class="stat-card">
-                        <span class="stat-label">Time on YouTube</span>
+                        <span class="stat-label">On YouTube</span>
                         <span id="session-duration">00:00:00</span>
                     </div>
                     <div class="stat-card accent">
-                        <span class="stat-label">Video Watch Time</span>
+                        <span class="stat-label">Watch time</span>
                         <span id="total-watch-time">00:00:00</span>
                     </div>
                     <div class="stat-card">
-                        <span class="stat-label">Videos Watched</span>
+                        <span class="stat-label">Videos</span>
                         <span id="videos-count">0</span>
                     </div>
                 </div>

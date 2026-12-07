@@ -79,6 +79,13 @@ function renderStats() {
         }
         if (watchTimeEl) watchTimeEl.textContent = formatTime(displayWatchTime);
         if (countEl) countEl.textContent = displayVideos.length;
+        // The cards share one value size, set by the longest value shown
+        // (dashboard.css), so a long time shrinks all three together.
+        const dash = countEl?.closest('.stats-dashboard');
+        if (dash) {
+            const shown = [durationEl, watchTimeEl, countEl].filter((el) => el && el.parentElement.style.display !== 'none');
+            dash.style.setProperty('--ytt-chars', Math.max(7, ...shown.map((el) => el.textContent.length)));
+        }
 
         const needsFullRebuild = (activeView !== lastRenderedView || 
                                   selectedDayFilter !== lastRenderedFilter || 
