@@ -114,6 +114,8 @@ html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .history-thumb {
 }
 html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable > li.history-item:hover .history-thumb { filter: brightness(0.85); }
 html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .popup-thumb-wrap .duration { right: 6px; bottom: 6px; }
+html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .popup-thumb-wrap:has(.watched-bar) .duration { bottom: 10px; }
+html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .popup-thumb-wrap .watched-bar { --bar-h: 4px; border-radius: 12px; }
 html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .pp-pl-art .pp-pl-count { border-radius: 0 12px 12px 0; }
 
 /* The text under it */

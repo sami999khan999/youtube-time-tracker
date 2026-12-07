@@ -8,6 +8,14 @@ const ytData = (() => {
   const textOf = (t) =>
     !t ? "" : typeof t === "string" ? t : t.simpleText || t.content || (t.runs || []).map((r) => r.text).join("");
 
+  // How much of a video you've watched, 0-100, from the red bar YouTube draws
+  // under its thumbnail (older renderers: a resume overlay; lockups: a
+  // progress-bar view model). 0 when there's none.
+  const watchedOf = (o) => {
+    const m = JSON.stringify(o || {}).match(/"(?:percentDurationWatched|startPercent)":(\d+(?:\.\d+)?)/);
+    return m ? Math.min(100, Number(m[1])) : 0;
+  };
+
   const bigThumb = (thumbs) => {
     let url = (thumbs || []).at(-1)?.url || "";
     return url.startsWith("//") ? "https:" + url : url;
@@ -40,6 +48,7 @@ const ytData = (() => {
           channel: textOf(vr.ownerText || vr.shortBylineText || vr.longBylineText),
           length: textOf(vr.lengthText),
           extra: [textOf(vr.shortViewCountText || vr.viewCountText), textOf(vr.publishedTimeText)].filter(Boolean).join(" · "),
+          watched: watchedOf(vr.thumbnailOverlays),
         });
         return;
       }
@@ -64,6 +73,7 @@ const ytData = (() => {
           channel,
           length: badge?.[1] || "",
           extra: all.filter((t) => t !== channel).join(" · "),
+          watched: watchedOf(lv.contentImage),
         });
         return;
       }
