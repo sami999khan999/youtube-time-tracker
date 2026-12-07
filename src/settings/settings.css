@@ -909,7 +909,8 @@
 .gh-combo-item.create { color: var(--stats-primary); }
 .gh-combo-icon, .gh-combo-check { display: flex; flex-shrink: 0; }
 .gh-combo-icon svg, .gh-combo-check svg { width: 16px; height: 16px; }
-.gh-combo-check { margin-left: auto; color: var(--stats-primary); }
+.gh-combo-check { color: var(--stats-primary); margin: 0 6px; }
+.gh-combo-acts { display: flex; align-items: center; gap: 2px; margin-left: auto; flex-shrink: 0; }
 .gh-combo-text { display: flex; flex-direction: column; min-width: 0; }
 .gh-combo-name {
   font-size: 13px; font-weight: 600; color: var(--stats-text-primary);
@@ -919,16 +920,16 @@
 .gh-combo-sub { font-size: 11px; color: var(--stats-text-secondary); }
 .gh-combo-sub:empty { display: none; }
 .gh-combo-empty { padding: 10px; font-size: 12px; color: var(--stats-text-secondary); text-align: center; }
-.gh-combo-del {
+.gh-combo-act {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 28px; height: 28px; margin-left: auto; padding: 0; border: none; border-radius: 8px;
+  width: 28px; height: 28px; padding: 0; border: none; border-radius: 8px;
   background: transparent; color: var(--stats-text-secondary); cursor: pointer;
   opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s;
 }
-.gh-combo-del svg { width: 15px; height: 15px; }
-.gh-combo-item:hover .gh-combo-del, .gh-combo-item.hi .gh-combo-del, .gh-combo-del:focus-visible { opacity: 1; }
-.gh-combo-del:hover { background: rgba(225, 29, 72, 0.12); color: var(--stats-primary); }
-@media (hover: none) { .gh-combo-del { opacity: 1; } }
+.gh-combo-act svg { width: 15px; height: 15px; }
+.gh-combo-item:hover .gh-combo-act, .gh-combo-item.hi .gh-combo-act, .gh-combo-act:focus-visible { opacity: 1; }
+.gh-combo-act:hover { background: rgba(225, 29, 72, 0.12); color: var(--stats-primary); }
+@media (hover: none) { .gh-combo-act { opacity: 1; } }
 
 /* Delete a browser: two ways, then Cancel */
 .gh-delete-modal .stats-modal-icon { color: var(--stats-primary); }
