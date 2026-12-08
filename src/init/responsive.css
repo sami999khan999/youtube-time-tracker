@@ -42,15 +42,6 @@
         font-size: 12px;
     }
 
-    /* Stat cards: compact */
-    .stat-card {
-        padding: 12px;
-    }
-
-    .stat-card span:not(.stat-label) {
-        font-size: 22px !important;
-    }
-
     /* History items: smaller thumbnails */
     .history-thumb {
         width: 80px;

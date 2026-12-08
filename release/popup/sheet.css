@@ -1,4 +1,4 @@
-/* Side sheet styles for the popup — Built at: 2026-12-06T18:54:26.036Z */
+/* Side sheet styles for the popup — Built at: 2026-12-07T12:09:02.527Z */
 
 /* ─── src/shared/theme.css ─── */
 /* === Theme Variables === */
@@ -642,6 +642,8 @@ html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .history-thumb {
 }
 html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable > li.history-item:hover .history-thumb { filter: brightness(0.85); }
 html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .popup-thumb-wrap .duration { right: 6px; bottom: 6px; }
+html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .popup-thumb-wrap:has(.watched-bar) .duration { bottom: 10px; }
+html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .popup-thumb-wrap .watched-bar { --bar-h: 4px; border-radius: 12px; }
 html[data-ytt-view="cards"] #stats-sidebar .ytt-cardable .pp-pl-art .pp-pl-count { border-radius: 0 12px 12px 0; }
 
 /* The text under it */
@@ -1617,20 +1619,26 @@ body.yt-shorts-resizing-active {
 /* ─── src/stats-tracker/dashboard.css ─── */
 /* === Stats Dashboard: Cards, History List, Progress === */
 
+/* The cards sit in one row and share it (one is hidden on past days).
+   Values are sized to the card (container units) and to the longest value
+   shown, --ytt-chars (history-render.js): a monospace digit is about 0.62em
+   wide, so N characters fit in 100cqi at 100cqi / (N * 0.62). */
 .stats-dashboard {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 12px;
+  display: flex;
+  gap: 8px;
   margin-bottom: 24px;
 }
 
 .stat-card {
+  flex: 1 1 0;
+  min-width: 0;
+  container-type: inline-size;
   background: var(--stats-card-bg);
-  padding: 16px;
-  border-radius: 16px;
+  padding: 12px 14px 14px;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
   border: 1px solid var(--stats-border);
 }
 
@@ -1641,15 +1649,22 @@ body.yt-shorts-resizing-active {
 
 .stat-card .stat-label {
   font-size: 11px;
+  line-height: 1.2;
   text-transform: uppercase;
   letter-spacing: 0.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--stats-text-secondary);
 }
 
 .stat-card span:not(.stat-label) {
-  font-size: 28px;
+  font-size: min(26px, calc(100cqi / (var(--ytt-chars, 7) * 0.62)));
+  line-height: 1;
+  white-space: nowrap;
   font-weight: 800;
   font-family: "Roboto Mono", monospace;
+  font-variant-numeric: tabular-nums;
   color: var(--stats-text-primary) !important;
 }
 
@@ -3743,7 +3758,8 @@ body.yt-shorts-resizing-active {
 .gh-combo-item.create { color: var(--stats-primary); }
 .gh-combo-icon, .gh-combo-check { display: flex; flex-shrink: 0; }
 .gh-combo-icon svg, .gh-combo-check svg { width: 16px; height: 16px; }
-.gh-combo-check { margin-left: auto; color: var(--stats-primary); }
+.gh-combo-check { color: var(--stats-primary); margin: 0 6px; }
+.gh-combo-acts { display: flex; align-items: center; gap: 2px; margin-left: auto; flex-shrink: 0; }
 .gh-combo-text { display: flex; flex-direction: column; min-width: 0; }
 .gh-combo-name {
   font-size: 13px; font-weight: 600; color: var(--stats-text-primary);
@@ -3753,16 +3769,16 @@ body.yt-shorts-resizing-active {
 .gh-combo-sub { font-size: 11px; color: var(--stats-text-secondary); }
 .gh-combo-sub:empty { display: none; }
 .gh-combo-empty { padding: 10px; font-size: 12px; color: var(--stats-text-secondary); text-align: center; }
-.gh-combo-del {
+.gh-combo-act {
   display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  width: 28px; height: 28px; margin-left: auto; padding: 0; border: none; border-radius: 8px;
+  width: 28px; height: 28px; padding: 0; border: none; border-radius: 8px;
   background: transparent; color: var(--stats-text-secondary); cursor: pointer;
   opacity: 0; transition: opacity 0.15s, background 0.15s, color 0.15s;
 }
-.gh-combo-del svg { width: 15px; height: 15px; }
-.gh-combo-item:hover .gh-combo-del, .gh-combo-item.hi .gh-combo-del, .gh-combo-del:focus-visible { opacity: 1; }
-.gh-combo-del:hover { background: rgba(225, 29, 72, 0.12); color: var(--stats-primary); }
-@media (hover: none) { .gh-combo-del { opacity: 1; } }
+.gh-combo-act svg { width: 15px; height: 15px; }
+.gh-combo-item:hover .gh-combo-act, .gh-combo-item.hi .gh-combo-act, .gh-combo-act:focus-visible { opacity: 1; }
+.gh-combo-act:hover { background: rgba(225, 29, 72, 0.12); color: var(--stats-primary); }
+@media (hover: none) { .gh-combo-act { opacity: 1; } }
 
 /* Delete a browser: two ways, then Cancel */
 .gh-delete-modal .stats-modal-icon { color: var(--stats-primary); }
@@ -4198,6 +4214,8 @@ html[data-ytt-focus] ytd-banner-promo-renderer {
 
 /* Dialogs (built on the sheet's .stats-modal) */
 .ytt-pl-dialog { text-align: left; padding: 22px; max-width: 380px; }
+/* Narrow windows and the popup: a full-width bottom sheet, like the other modals */
+@media (max-width: 600px) { .ytt-pl-dialog { max-width: none; } }
 .ytt-pl-dialog .stats-modal-title { margin: 0; font-size: 18px; text-align: left; }
 .ytt-pl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ytt-pl-x {

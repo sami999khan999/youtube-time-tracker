@@ -60,6 +60,24 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
 .ytt-popup:not(.popup-extra) .popup-extra-area { display: none; }
 .popup-views { padding: 16px 20px; background: var(--stats-body-bg); }
 .popup-view { display: none; }
+/* The search box and list/card switch stay at the top while the list
+   scrolls under them: the row reaches out over the pane's padding, in the
+   pane's colour, so nothing shows round its edges. */
+.popup-view > .ytt-search-row {
+  position: sticky; top: -16px; z-index: 5;
+  margin: -16px -20px 0; padding: 16px 20px 14px;
+  background: var(--stats-body-bg);
+}
+/* A soft shadow under it once the list has scrolled beneath, fading in over
+   the first 24px of scroll (a scroll-driven animation, no script). */
+.popup-view > .ytt-search-row::after {
+  content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 14px; pointer-events: none;
+  background: linear-gradient(rgba(0, 0, 0, 0.16), transparent);
+  opacity: 0;
+  animation: pp-row-shadow linear both; animation-timeline: scroll(nearest block); animation-range: 0 24px;
+}
+[dark] .popup-view > .ytt-search-row::after { background: linear-gradient(rgba(0, 0, 0, 0.45), transparent); }
+@keyframes pp-row-shadow { to { opacity: 1; } }
 .popup-view.active { display: block; }
 
 /* Header nav buttons, same as the sheet's #nav-* */
@@ -115,6 +133,17 @@ body { font-family: "Roboto", "Arial", sans-serif; font-size: 13px; color: var(-
   position: absolute; right: 4px; bottom: 4px; background: rgba(0, 0, 0, 0.8); color: #fff;
   font-size: 10px; font-weight: 600; padding: 1px 4px; border-radius: 4px; font-family: "Roboto Mono", monospace;
 }
+/* How much of it you've watched: YouTube's red bar along the thumbnail's
+   bottom, the duration badge lifted clear of it. */
+.popup-thumb-wrap .watched-bar {
+  /* Covers the whole picture with its rounding, so the bar's ends follow the
+     thumbnail's corners; only the bottom strip is painted. */
+  --bar-h: 3px; position: absolute; inset: 0; border-radius: 10px; pointer-events: none;
+  background:
+    linear-gradient(#f00, #f00) left bottom / var(--watched) var(--bar-h) no-repeat,
+    linear-gradient(rgba(255, 255, 255, 0.35), rgba(255, 255, 255, 0.35)) left bottom / 100% var(--bar-h) no-repeat;
+}
+.popup-thumb-wrap:has(.watched-bar) .duration { bottom: 7px; }
 .popup-list .loading-row:only-child, .popup-list .empty-row { padding: 24px 0; }
 .popup-list .loading-row, .popup-list .empty-row {
   text-align: center; color: var(--stats-text-secondary); padding: 12px 0; list-style: none;
@@ -653,7 +682,9 @@ button.pp-cm-like:disabled { cursor: default; }
 .pp-fchip:hover { background: var(--stats-btn-hover); }
 .pp-fchip.on, .pp-fchip.on:hover { background: var(--stats-text-primary); color: var(--stats-bg); }
 .pp-fchip:focus-visible { outline: 2px solid var(--stats-primary); outline-offset: 1px; }
-.ytt-search-row + .pp-fchips { margin-top: -2px; }
+/* Pulled up by the row's padding, not a negative margin: the sticky row
+   paints over anything that slides under it. */
+.ytt-search-row:has(+ .pp-fchips:not(.hidden)) { padding-bottom: 12px; }
 
 /* The layout switch in a list header */
 .pp-view-head .ytt-view-toggle { margin-right: 2px; }

@@ -2,6 +2,8 @@
 
 /* Dialogs (built on the sheet's .stats-modal) */
 .ytt-pl-dialog { text-align: left; padding: 22px; max-width: 380px; }
+/* Narrow windows and the popup: a full-width bottom sheet, like the other modals */
+@media (max-width: 600px) { .ytt-pl-dialog { max-width: none; } }
 .ytt-pl-dialog .stats-modal-title { margin: 0; font-size: 18px; text-align: left; }
 .ytt-pl-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ytt-pl-x {

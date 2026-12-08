@@ -10,7 +10,8 @@
 //   ytt_github_sync_status    { running, lastSync, lastError, lastPushed, devices,
 //                               deviceList: [{ id, name, updatedAt, current }] }
 //   ytt_sync_device           { id }
-//   ytt_sync_state            { remote: {deviceId: history}, deleted, settingsBase, knownPlaylists }
+//   ytt_sync_state            { remote: {deviceId: history}, deleted, settingsBase, knownPlaylists,
+//                               nameBase: this browser's name as last agreed with the file }
 //
 // Uses allHistory, getDayKey, cleanupOldHistory, retentionSettings,
 // broadcastHistoryToTabs (background.js) and loadPlaylists/changePlaylists
@@ -40,6 +41,10 @@ const GH_DEFAULTS = {
 };
 // Settings that follow you between devices. Backup settings go too, minus
 // lastReminderTime (when this browser last showed the download reminder).
+// Left out on purpose, because each screen or browser needs its own: sidebar
+// width, the sidebar button's and the mini player's positions, which view was
+// open last, and Chrome's own shortcuts (chrome://extensions/shortcuts, which
+// an extension can't set).
 const GH_SHARED_KEYS = [
   "ytt_shorts_settings",
   "ytt_break_settings",
@@ -53,6 +58,9 @@ const GH_SHARED_KEYS = [
   "ytt_keybind_settings",
   "ytt_adblock_settings",
   "ytt_playback_settings",
+  "ytt_list_view",
+  "ytt_player_volume",
+  "ytt_player_autoplay",
 ];
 
 let syncState = { remote: {}, deleted: { videos: {}, clearedAt: 0 }, settingsBase: {}, knownPlaylists: null };
@@ -211,15 +219,21 @@ async function applySharedSettings(values) {
 // mode "sync": upload this device's data and take in everyone else's.
 // mode "push": upload only; nothing on this device changes.
 // drop: device ids to take out of the file (only ever this browser's own).
-async function githubSyncOnce(mode, drop = []) {
+// rename: { deviceId: name } for other browsers' entries.
+async function githubSyncOnce(mode, drop = [], rename = {}) {
   await syncStateReady;
   await loadPromise;
   const cfg = ghCheckConfig(await ghFreshSettings());
   const device = await ghDevice();
-  const deviceName = cfg.deviceName || "This browser";
+  const localName = cfg.deviceName || "This browser";
 
   for (let attempt = 0; attempt < 4; attempt++) {
     const { file, sha, empty } = await ghReadFile(cfg);
+    // Renamed from another browser: take the file's name, unless this one
+    // was renamed here too since the two last agreed (then this one wins).
+    const prev = file.devices[device.id];
+    const renamedThere = !!prev?.name && prev.name !== localName && syncState.nameBase === localName;
+    const deviceName = renamedThere ? prev.name : localName;
     const localSettings = await readSharedSettings();
     const localPlaylists = await loadPlaylists();
 
@@ -248,10 +262,11 @@ async function githubSyncOnce(mode, drop = []) {
       shared: { settings, playlists },
       deleted,
     };
-    const prev = file.devices[device.id];
     if (!prev || prev.name !== deviceName || syncMerge.stable(prev.history) !== syncMerge.stable(own))
       next.devices[device.id] = { name: deviceName, updatedAt: Date.now(), history: own };
     for (const id of drop) if (id !== device.id) delete next.devices[id];
+    for (const [id, name] of Object.entries(rename))
+      if (id !== device.id && next.devices[id]) next.devices[id] = { ...next.devices[id], name };
     await historyWrite;
     broadcastHistoryToTabs();
 
@@ -266,6 +281,12 @@ async function githubSyncOnce(mode, drop = []) {
 
     const changed = !sha || syncMerge.stable(next) !== syncMerge.stable(file);
     if (changed && (await ghWriteFile(cfg, next, sha, deviceName, empty)) === "conflict") continue;
+
+    if (renamedThere) await chrome.storage.local.set({ [GH_SETTINGS_KEY]: { ...(await ghSettings()), deviceName } });
+    if (syncState.nameBase !== deviceName) {
+      syncState.nameBase = deviceName;
+      await saveSyncState();
+    }
 
     if (mode === "sync") {
       syncState.settingsBase = settings;
@@ -338,6 +359,19 @@ async function githubDeleteDeviceOnce(id, keepTime) {
     }
     throw e;
   }
+}
+
+// Rename a browser in the sync file. This one's name is just its setting; any
+// other's is changed in the file, and that browser takes it on its next sync.
+async function githubRenameDeviceOnce(id, name) {
+  const current = await ghDevice();
+  if (id === current.id) {
+    await chrome.storage.local.set({ [GH_SETTINGS_KEY]: { ...(await ghSettings()), deviceName: name } });
+    return githubSyncOnce("push");
+  }
+  const r = await githubSyncOnce("push", [], { [id]: name });
+  if (!r.file.devices[id]) throw new Error("That browser isn't in the sync file any more");
+  return r;
 }
 
 let ghQueue = Promise.resolve();
@@ -560,6 +594,13 @@ async function handleGithubMessage(request) {
       }
       case "GITHUB_DELETE_DEVICE": {
         const status = await githubSync("sync", () => githubDeleteDeviceOnce(String(request.id || ""), !!request.keepTime));
+        if (status.lastError) return { success: false, error: status.lastError };
+        return { success: true, status };
+      }
+      case "GITHUB_RENAME_DEVICE": {
+        const name = String(request.name || "").trim().slice(0, 40);
+        if (!name) return { success: false, error: "A browser needs a name" };
+        const status = await githubSync("push", () => githubRenameDeviceOnce(String(request.id || ""), name));
         if (status.lastError) return { success: false, error: status.lastError };
         return { success: true, status };
       }

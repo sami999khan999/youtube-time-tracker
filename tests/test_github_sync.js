@@ -286,7 +286,7 @@ function makeBrowser(name, history) {
     const all = total(X.history());
     await B.sync();
     assert.strictEqual(total(B.history()), all);
-    const bOwn = total(devs()[idOf("Desktop")]?.history || {});
+    const bOwn = total(devs()[B.store.ytt_sync_device.id]?.history || {});
 
     // Can't delete itself.
     const self = await X.run(`handleGithubMessage({ action: "GITHUB_DELETE_DEVICE", id: ${JSON.stringify(idOf("Phone"))} })`);
@@ -298,7 +298,7 @@ function makeBrowser(name, history) {
     assert.ok(k.success, k.error);
     assert.ok(!devs()[phone]);
     assert.strictEqual(total(B.history()), all);
-    const bEntry = Object.values(devs()).find((d) => d.name === B.store.ytt_github_sync_settings.deviceName);
+    const bEntry = devs()[B.store.ytt_sync_device.id];
     assert.strictEqual(total(bEntry.history), bOwn + 9, "its time is now B's own");
     await A.sync();
     assert.strictEqual(total(A.history()), all);
@@ -314,6 +314,44 @@ function makeBrowser(name, history) {
     assert.strictEqual(total(A.history()), all - gone);
     await B.sync();
     assert.strictEqual(total(B.history()), all - gone, "stays gone");
+  }
+
+  // Renaming browsers: this one, or another (which takes the name when it syncs).
+  {
+    const devs = () => JSON.parse(repo.text).devices;
+    const idOf = (n) => Object.keys(devs()).find((id) => devs()[id].name === n);
+    await A.sync();
+    await B.sync();
+    const aName = A.store.ytt_github_sync_settings.deviceName;
+    const bName = B.store.ytt_github_sync_settings.deviceName;
+    const aId = idOf(aName);
+    const bId = idOf(bName);
+    const all = total(A.history());
+
+    // Another browser: changed in the file, and it keeps the new name.
+    const r = await B.run(`handleGithubMessage({ action: "GITHUB_RENAME_DEVICE", id: ${JSON.stringify(aId)}, name: "Old Laptop" })`);
+    assert.ok(r.success, r.error);
+    assert.strictEqual(devs()[aId].name, "Old Laptop");
+    await A.sync();
+    assert.strictEqual(A.store.ytt_github_sync_settings.deviceName, "Old Laptop", "A takes the new name");
+    assert.strictEqual(devs()[aId].name, "Old Laptop", "and doesn't push its old one back");
+    assert.strictEqual(total(A.history()), all);
+
+    // This browser.
+    const s = await B.run(`handleGithubMessage({ action: "GITHUB_RENAME_DEVICE", id: ${JSON.stringify(bId)}, name: "Main PC" })`);
+    assert.ok(s.success, s.error);
+    assert.strictEqual(B.store.ytt_github_sync_settings.deviceName, "Main PC");
+    assert.strictEqual(devs()[bId].name, "Main PC");
+
+    // Renamed in both places: the browser's own new name wins.
+    await B.run(`handleGithubMessage({ action: "GITHUB_RENAME_DEVICE", id: ${JSON.stringify(aId)}, name: "From B" })`);
+    await A.run(`handleGithubMessage({ action: "GITHUB_SAVE_SETTINGS", settings: { deviceName: "From A" } })`);
+    assert.strictEqual(devs()[aId].name, "From A");
+    await A.sync();
+    assert.strictEqual(A.store.ytt_github_sync_settings.deviceName, "From A");
+
+    const empty = await B.run(`handleGithubMessage({ action: "GITHUB_RENAME_DEVICE", id: ${JSON.stringify(aId)}, name: "  " })`);
+    assert.ok(!empty.success);
   }
 
   console.log("GitHub sync tests passed");

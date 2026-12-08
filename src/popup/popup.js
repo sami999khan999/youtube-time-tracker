@@ -125,6 +125,11 @@
     img.loading = "lazy";
     wrap.append(img);
     if (v.length) wrap.append(el("span", "duration", v.length));
+    if (v.watched > 0) {
+      const bar = el("span", "watched-bar");
+      bar.style.setProperty("--watched", `${v.watched}%`);
+      wrap.append(bar);
+    }
     const info = el("div", "history-info");
     const title = el("span", "video-title", v.title);
     title.title = v.title;
